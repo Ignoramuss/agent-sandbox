@@ -25,6 +25,14 @@ import pytest
 from k8s_agent_sandbox import SandboxClient
 
 
+def pytest_configure(config):
+    """Registers custom markers so pytest does not warn on @pytest.mark.slow"""
+    config.addinivalue_line(
+        "markers",
+        "slow: tests that take over ~30s (e.g. subprocess-based atexit verification)",
+    )
+
+
 def pytest_addoption(parser):
     """Registers CLI flags so the suite can run against a pre-provisioned cluster"""
     group = parser.getgroup("agent-sandbox")

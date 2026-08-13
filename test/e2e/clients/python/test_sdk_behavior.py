@@ -12,10 +12,16 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import subprocess
+import sys
 import time
+from unittest.mock import MagicMock
+
+from test.e2e.clients.python.framework.connection import config_to_constructor_str
 
 import pytest
 from k8s_agent_sandbox import SandboxWarmPoolNotFoundError
+from k8s_agent_sandbox.models import ExecutionResult
 
 DELETION_POLL_TIMEOUT_SECONDS = 60
 DELETION_POLL_INTERVAL_SECONDS = 2
@@ -93,3 +99,101 @@ def test_wrong_warmpool_name_raises(client, temp_namespace):
             warmpool="this-warmpool-does-not-exist-123",
             namespace=temp_namespace,
         )
+
+
+def test_explicit_close_connection_and_persistence(
+    deploy_router, sandbox_coldpool, client, temp_namespace
+):
+    """close_connection() deactivates the handle but the sandbox persists; get_sandbox re-attaches with a fresh session."""
+    sandbox = client.create_sandbox(warmpool=sandbox_coldpool, namespace=temp_namespace)
+    claim = sandbox.claim_name
+
+    sandbox.close_connection()
+    assert not sandbox.is_active, "Sandbox should be inactive after close_connection()"
+    assert (temp_namespace, claim) not in client.list_active_sandboxes()
+
+    reattached = client.get_sandbox(claim, namespace=temp_namespace)
+    assert reattached.is_active, "Reattached sandbox should be active"
+    assert (temp_namespace, claim) in client.list_active_sandboxes()
+    assert sandbox is not reattached, "Re-attach after close_connection must yield a new Sandbox object"
+    assert (
+        sandbox.connector.session is not reattached.connector.session
+    ), "Re-attach must create a new requests.Session"
+
+    reattached.terminate()
+
+
+def test_pydantic_validation_defaults_and_invalid_types(
+    deploy_router, sandbox_coldpool, client, temp_namespace, monkeypatch
+):
+    """Empty server responses fall back to ExecutionResult defaults; malformed FileEntry entries raise RuntimeError."""
+    sandbox = client.create_sandbox(warmpool=sandbox_coldpool, namespace=temp_namespace)
+
+    mock_response = MagicMock()
+    mock_response.json.return_value = {}
+    monkeypatch.setattr(
+        sandbox.connector, "send_request", MagicMock(return_value=mock_response)
+    )
+
+    result = sandbox.commands.run("echo test")
+    assert isinstance(result, ExecutionResult)
+    assert result.exit_code == -1
+    assert result.stdout == ""
+
+    mock_response.json.return_value = [
+        {
+            "name": "bad_file",
+            "size": 100,
+            "type": "invalid_type",
+            "mod_time": 12345.6,
+        }
+    ]
+    with pytest.raises(RuntimeError, match="Server returned invalid file entry format"):
+        sandbox.files.list(".")
+
+
+@pytest.mark.slow
+def test_client_cleanup_flag_subprocess(
+    deploy_router, sandbox_coldpool, connection_config, client, temp_namespace
+):
+    """cleanup=True deletes the sandbox via atexit when the process exits; cleanup=False persists it."""
+    conn_code = config_to_constructor_str(connection_config)
+
+    script = (
+        "import sys\n"
+        "from k8s_agent_sandbox import SandboxClient\n"
+        "from k8s_agent_sandbox.models import (\n"
+        "    SandboxDirectConnectionConfig,\n"
+        "    SandboxGatewayConnectionConfig,\n"
+        "    SandboxLocalTunnelConnectionConfig,\n"
+        ")\n"
+        "cleanup_flag = sys.argv[1] == 'True'\n"
+        f"sub_client = SandboxClient(connection_config={conn_code}, cleanup=cleanup_flag)\n"
+        f"sb = sub_client.create_sandbox(warmpool={sandbox_coldpool!r}, namespace={temp_namespace!r})\n"
+        "print(f'CLAIM_NAME:{sb.claim_name}')\n"
+    )
+
+    def _spawn_and_get_claim(cleanup_flag_value):
+        result = subprocess.run(
+            [sys.executable, "-c", script, cleanup_flag_value],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise AssertionError(
+                f"Subprocess failed:\nstdout: {result.stdout}\nstderr: {result.stderr}"
+            )
+        for line in result.stdout.splitlines():
+            if line.startswith("CLAIM_NAME:"):
+                return line.split("CLAIM_NAME:", 1)[1].strip()
+        raise AssertionError(
+            f"Subprocess emitted no CLAIM_NAME.\nstdout: {result.stdout}\nstderr: {result.stderr}"
+        )
+
+    claim_with_cleanup = _spawn_and_get_claim("True")
+    _wait_for_sandbox_deleted(client, claim_with_cleanup, temp_namespace)
+
+    claim_without_cleanup = _spawn_and_get_claim("False")
+    persisted = client.get_sandbox(claim_without_cleanup, namespace=temp_namespace)
+    assert persisted.is_active, f"Sandbox {claim_without_cleanup} should still be active"
+    persisted.terminate()

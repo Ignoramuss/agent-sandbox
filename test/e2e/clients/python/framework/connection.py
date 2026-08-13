@@ -55,3 +55,27 @@ def build_connection_config(
     if mode == MODE_DIRECT:
         return SandboxDirectConnectionConfig(api_url=api_url, server_port=server_port)
     raise ValueError(f"unknown connection mode {mode!r}")
+
+
+def config_to_constructor_str(config: ConnectionConfig) -> str:
+    """Returns a Python literal that reconstructs the connection config in another process"""
+    if isinstance(config, SandboxGatewayConnectionConfig):
+        return (
+            f"SandboxGatewayConnectionConfig("
+            f"gateway_name={config.gateway_name!r}, "
+            f"gateway_namespace={config.gateway_namespace!r}, "
+            f"server_port={config.server_port})"
+        )
+    if isinstance(config, SandboxDirectConnectionConfig):
+        return (
+            f"SandboxDirectConnectionConfig("
+            f"api_url={config.api_url!r}, "
+            f"server_port={config.server_port})"
+        )
+    if isinstance(config, SandboxLocalTunnelConnectionConfig):
+        return (
+            f"SandboxLocalTunnelConnectionConfig("
+            f"router_namespace={config.router_namespace!r}, "
+            f"server_port={config.server_port})"
+        )
+    raise ValueError(f"unsupported connection config type: {type(config).__name__}")

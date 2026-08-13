@@ -163,6 +163,8 @@ def test_python_sdk_volume_claim_templates(
     assert custom_vct.get("spec", {}).get("accessModes") == ["ReadWriteOnce"], "Volume claim template accessModes mismatch in Sandbox"
     if storage_class:
         assert custom_vct.get("spec", {}).get("storageClassName") == storage_class, "Volume claim template storageClassName mismatch in Sandbox"
+    else:
+        assert not custom_vct.get("spec", {}).get("storageClassName"), "Volume claim template storageClassName should be unset in Sandbox"
     assert custom_vct.get("spec", {}).get("resources", {}).get("requests", {}).get("storage") == "1Gi", "Volume claim template storage request mismatch in Sandbox"
 
 
@@ -175,6 +177,8 @@ def test_python_sdk_volume_claim_templates(
     assert pvc_res.spec.resources.requests.get("storage") == "1Gi", "PVC storage request mismatch in cluster"
     if storage_class:
         assert pvc_res.spec.storage_class_name == storage_class, "PVC storageClassName mismatch in cluster"
+    else:
+        assert pvc_res.spec.storage_class_name, "PVC storage_class_name should be set by the cluster default"
 
     print("Running command to verify sandbox is operational...")
     res = sandbox.commands.run("df -h")
