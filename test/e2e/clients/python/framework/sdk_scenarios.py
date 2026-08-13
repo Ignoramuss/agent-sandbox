@@ -15,6 +15,9 @@
 
 def run_sdk_tests(sandbox):
     """Runs basic SDK operations to validate functionality"""
+    status, _ = sandbox.status()
+    assert status == "SandboxReady", f"Expected 'SandboxReady', got {status!r}"
+
     # Test execution
     result = sandbox.commands.run("echo 'Hello from SDK'")
     print(f"Run result: {result}")
@@ -32,3 +35,16 @@ def run_sdk_tests(sandbox):
     read_content = sandbox.files.read(file_path).decode("utf-8")
     print(f"Read content: '{read_content}'")
     assert read_content == file_content, f"File content mismatch: {read_content}"
+
+    # Test file existence checks and listing with size verification
+    assert sandbox.files.exists(file_path), f"Expected '{file_path}' to exist"
+    assert not sandbox.files.exists(
+        "non_existent_file.txt"
+    ), "Expected 'non_existent_file.txt' not to exist"
+
+    listed = sandbox.files.list(".")
+    entry = next((f for f in listed if f.name == file_path), None)
+    assert entry is not None, f"Expected '{file_path}' in {[f.name for f in listed]}"
+    assert entry.size == len(file_content), (
+        f"Expected size {len(file_content)}, got {entry.size}"
+    )
