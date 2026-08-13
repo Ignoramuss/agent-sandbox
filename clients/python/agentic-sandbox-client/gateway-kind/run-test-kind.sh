@@ -87,7 +87,7 @@ cleanup() {
 echo "Starting virtual environment for Python client and install agentic sandbox client..."
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e .
+pip install -e ".[test]"
 
 
 echo "========= $0 - Running the Python client tester... ========="

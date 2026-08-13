@@ -1,7 +1,7 @@
 apiVersion: extensions.agents.x-k8s.io/v1beta1
 kind: SandboxTemplate
 metadata:
-  # The test_client.py expects the template to have this name
+  # The SDK E2E suite expects the template to have this name
   name: python-sandbox-template
   namespace: hpa-test
 spec:

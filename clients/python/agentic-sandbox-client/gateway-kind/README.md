@@ -68,7 +68,9 @@ This guide explains how to manually set up the Sandbox Router and Gateway API on
     ```
     If the ADDRESS is empty, wait a bit longer or check the `cloud-provider-kind` logs.
     
-    b.  **Run Test Client:** Use the `agentic-sandbox-client` in Gateway mode to test the end-to-end flow:
+    b.  **Run the E2E suite:** Test the end-to-end flow in Gateway mode. The `test_client.py`
+    wrapper forwards to the pytest suite at `test/e2e/clients/python/`, so the SDK must be
+    installed with its test extra (`pip install -e ".[test]"` from the SDK directory):
     ```bash  
     python ../test_client.py --gateway-name="kind-gateway"
     ```

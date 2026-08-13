@@ -230,7 +230,7 @@ Follow the [installation instructions](../../clients/python/agentic-sandbox-clie
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e clients/python/agentic-sandbox-client
+pip install -e "clients/python/agentic-sandbox-client[test]"
 ```
 
 **Note:** Keep the virtual environment activated for all subsequent SDK commands.
@@ -239,9 +239,9 @@ pip install -e clients/python/agentic-sandbox-client
 
 ### 9.1 Run the SDK Test Client
 
-The repository includes a test script that validates the full sandbox lifecycle (creation, command execution, file I/O, cleanup). See [`clients/python/agentic-sandbox-client/test_client.py`](../../clients/python/agentic-sandbox-client/test_client.py) and the [SDK Testing docs](../../clients/python/agentic-sandbox-client/README.md#testing) for details.
+The SDK E2E suite validates the full sandbox lifecycle (creation, command execution, file I/O, cleanup). The [`clients/python/agentic-sandbox-client/test_client.py`](../../clients/python/agentic-sandbox-client/test_client.py) wrapper runs it against an existing cluster; see the [SDK Testing docs](../../clients/python/agentic-sandbox-client/README.md#testing) for details.
 
-Run it against the quickstart namespace and template:
+Run it against the quickstart namespace and warm pool:
 
 ```bash
 python clients/python/agentic-sandbox-client/test_client.py \

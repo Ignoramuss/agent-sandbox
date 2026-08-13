@@ -37,7 +37,7 @@ Before using the client, you must deploy the `sandbox-router`. This is a one-tim
 
 2.  **Create a Sandbox Warmpool:**
 
-    Ensure a `SandboxWarmPool` exists in your target namespace. The test_client.py
+    Ensure a `SandboxWarmPool` exists in your target namespace. The SDK E2E suite
     uses the [python-runtime-sandbox](../../../examples/python-runtime-sandbox/) image.
 
     ```bash
@@ -369,16 +369,24 @@ Latency guidance:
 
 ## Testing
 
-A test script is included to verify the full lifecycle (Creation -> Execution -> File I/O -> Cleanup).
+The SDK's behavioral tests live in the pytest E2E suite at
+[`test/e2e/clients/python/`](../../../test/e2e/clients/python/), which CI runs
+against a self-provisioned kind cluster. The same suite runs against an
+existing cluster with `--external-cluster`, covering the full lifecycle
+(Creation -> Execution -> File I/O -> Cleanup). Install the test extra first
+(`pip install -e ".[test]"`), then from the repository root:
 
 ### Run in Dev Mode:
 
 ```bash
-python test_client.py --namespace default
+pytest test/e2e/clients/python --external-cluster --namespace default
 ```
 
 ### Run in Production Mode:
 
 ```bash
-python test_client.py --gateway-name external-http-gateway
+pytest test/e2e/clients/python --external-cluster --mode gateway --gateway-name external-http-gateway
 ```
+
+`test_client.py` in this directory is a thin wrapper over the same suite that
+keeps the historical flags, e.g. `python test_client.py --namespace default`.

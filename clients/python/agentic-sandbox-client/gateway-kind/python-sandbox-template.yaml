@@ -1,7 +1,7 @@
 apiVersion: extensions.agents.x-k8s.io/v1beta1
 kind: SandboxTemplate
 metadata:
-  # The test_client.py expects the template to have this name
+  # The SDK E2E suite expects the template to have this name
   name: python-sandbox-template
   namespace: default
 spec:
@@ -9,7 +9,7 @@ spec:
     spec:
       containers:
       - name: python-runtime
-        # The test_client.py expects the image to be agent-sandbox/examples/python-runtime-sandbox
+        # The SDK E2E suite expects the image to be agent-sandbox/examples/python-runtime-sandbox
         image: IMAGE_PLACEHOLDER
         ports:
         - containerPort: 8888

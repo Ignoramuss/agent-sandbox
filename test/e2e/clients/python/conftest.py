@@ -23,6 +23,7 @@ from test.e2e.clients.python.framework.context import TestContext
 
 import pytest
 from k8s_agent_sandbox import SandboxClient
+from k8s_agent_sandbox.models import SandboxTracerConfig
 
 
 def pytest_configure(config):
@@ -78,6 +79,12 @@ def pytest_addoption(parser):
         type=int,
         default=8888,
         help="Port the sandbox container listens on.",
+    )
+    group.addoption(
+        "--enable-tracing",
+        action="store_true",
+        default=False,
+        help="Enable OpenTelemetry tracing on the SandboxClient.",
     )
 
 
@@ -201,9 +208,23 @@ def connection_config(request, temp_namespace):
 
 
 @pytest.fixture(scope="function")
-def client(connection_config):
+def tracer_config(request):
+    """Builds a SandboxTracerConfig when --enable-tracing is set, else None"""
+    if not request.config.getoption("--enable-tracing"):
+        return None
+    return SandboxTracerConfig(
+        enable_tracing=True,
+        trace_service_name="sandbox-client-test",
+    )
+
+
+@pytest.fixture(scope="function")
+def client(connection_config, tracer_config):
     """Yields a SandboxClient and deletes all its sandboxes afterwards"""
-    sandbox_client = SandboxClient(connection_config=connection_config)
+    kwargs = {"connection_config": connection_config}
+    if tracer_config is not None:
+        kwargs["tracer_config"] = tracer_config
+    sandbox_client = SandboxClient(**kwargs)
     try:
         yield sandbox_client
     finally:

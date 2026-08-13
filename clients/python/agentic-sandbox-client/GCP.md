@@ -75,7 +75,8 @@ if __name__ == "__main__":
     main()
 ```
 
-Alternatively, you can also run the `test_client.py` in this directory with:
+Alternatively, you can run the SDK E2E suite with tracing enabled through the
+`test_client.py` wrapper in this directory:
 
 ```bash
 python test_client.py --enable-tracing
